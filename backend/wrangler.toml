@@ -1,6 +1,7 @@
 name = "cardshift-backend"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
 
 # Free Cloudflare Workers + D1 plan. Create the database once with:
 #   wrangler d1 create cardshift-racing-db

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "pools": {
+    "1st": {
+      "label": "Champion's vault",
+      "cards": ["sakura-dream", "clockwork", "paper-crane"]
+    },
+    "2nd": {
+      "label": "Runner-up vault",
+      "cards": ["sakura-dream", "paper-crane", "midnight-cat"]
+    },
+    "3rd": {
+      "label": "Podium vault",
+      "cards": ["paper-crane", "midnight-cat", "ocean-melody"]
+    }
+  },
+  "progress": {
+    "4th": 120,
+    "5th": 90,
+    "6th": 60
+  }
+}

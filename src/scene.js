@@ -5,6 +5,7 @@
 // is that missing piece, kept deliberately small.
 
 import * as THREE from 'three';
+import { pollGamepad, resetPadMenuFocus } from './gamepad.js';
 
 /// One screen of the game: a menu, a level, a game-over card.
 ///
@@ -53,6 +54,7 @@ export class SceneManager {
       this.scene.dispose();
       disposeSceneGraph(this.scene.root);
     }
+    resetPadMenuFocus();
     this.scene = new SceneClass(this, ...args);
     this.scene.create();
     this.resize();
@@ -79,6 +81,7 @@ export class SceneManager {
       // Capped because a backgrounded tab returns one enormous delta, and
       // anything integrating against it teleports through the world.
       const dt = Math.min(this.clock.getDelta(), 0.1);
+      pollGamepad(dt);
       if (this.scene) {
         this.scene.update(dt);
         this.renderer.render(this.scene.root, this.camera);

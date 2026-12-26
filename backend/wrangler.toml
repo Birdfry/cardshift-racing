@@ -1,0 +1,17 @@
+name = "cardshift-backend"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Free Cloudflare Workers + D1 plan. Create the database once with:
+#   wrangler d1 create cardshift-racing-db
+# then paste its database_id below and apply migrations/0001_init.sql.
+[[d1_databases]]
+binding = "DB"
+database_name = "cardshift-racing-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+# Use "*" while testing, or set this to your game's published origin
+# (for example "https://cardshift-racing-v2lp--preview.freemilk.app").
+ALLOWED_ORIGIN = "*"

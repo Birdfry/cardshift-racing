@@ -4,4 +4,4 @@
 // to turn on official global limited editions. Leave empty to use the same
 // origin's /api path. When the backend is unreachable the game keeps working
 // offline and marks reward cards as local preview editions.
-window.CARDSHIFT_API_BASE = '';
+window.CARDSHIFT_API_BASE = 'https://cardshift-backend.cardshift-3074.workers.dev';

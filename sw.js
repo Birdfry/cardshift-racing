@@ -2,7 +2,7 @@
 // Network-first keeps online play on the latest files while the cache provides
 // a complete offline copy of the single-player game.
 
-const CACHE_NAME = 'cardshift-racing-v8';
+const CACHE_NAME = 'cardshift-racing-v10';
 
 const ASSETS = [
   './index.html',
@@ -46,7 +46,8 @@ const ASSETS = [
   './src/scenes/RaceScene.js',
   './src/scenes/SettingsScene.js',
   './src/scenes/ModeRulesScene.js',
-  './src/scenes/TradeScene.js'
+  './src/scenes/TradeScene.js',
+  './src/scenes/LeaderboardScene.js'
 ];
 
 self.addEventListener('install', (event) => {

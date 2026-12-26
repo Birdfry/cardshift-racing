@@ -43,7 +43,8 @@ export function defaultSave() {
       displayName: null,
       designs: {},
       lastSyncAt: null,
-      pendingCompletions: []
+      pendingCompletions: [],
+      leaderboards: {}
     },
     trackId: 'neon-city'
   };
@@ -136,7 +137,10 @@ function mergeDefaults(raw) {
       lastSyncAt: Number.isFinite(Number(backend.lastSyncAt)) ? Number(backend.lastSyncAt) : null,
       pendingCompletions: Array.isArray(backend.pendingCompletions)
         ? backend.pendingCompletions.filter((item) => item && typeof item === 'object').slice(0, 20)
-        : []
+        : [],
+      leaderboards: backend.leaderboards && typeof backend.leaderboards === 'object' && !Array.isArray(backend.leaderboards)
+        ? backend.leaderboards
+        : {}
     };
   }
   return base;

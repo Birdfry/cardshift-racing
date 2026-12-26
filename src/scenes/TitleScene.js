@@ -19,6 +19,7 @@ import { CollectionScene } from './CollectionScene.js';
 import { GarageScene } from './GarageScene.js';
 import { SettingsScene } from './SettingsScene.js';
 import { ModeRulesScene } from './ModeRulesScene.js';
+import { LeaderboardScene } from './LeaderboardScene.js';
 import { getSettings } from '../settings.js';
 import { updatePadMenu } from '../gamepad.js';
 
@@ -185,7 +186,6 @@ export class TitleScene extends Scene {
   }
 
   buildDom() {
-    const touch = window.matchMedia('(any-pointer: coarse)').matches;
     const root = document.createElement('div');
     root.className = 'cs-screen cs-title';
     root.innerHTML = `
@@ -234,8 +234,10 @@ export class TitleScene extends Scene {
             </button>
           </div>
         </div>
-        <p class="cs-hint">${touch ? 'Tap Start to race · Pick a mode below · Collection · Garage · Settings' : 'Enter Start · T Time Trial · D Drift · H Championship · C Collection · G Garage · S Settings'}</p>
       </div>
+      <button class="cs-icon-btn cs-title-leaderboards" data-action="leaderboards" aria-label="Leaderboards" title="Leaderboards">
+        <span class="cs-btn-icon" data-icon="trophy"></span>
+      </button>
       <button class="cs-icon-btn cs-title-mute" data-action="mute" aria-label="Toggle sound">
         <span class="cs-btn-icon" data-icon="${isMuted() ? 'volume-x' : 'volume-2'}"></span>
       </button>
@@ -257,6 +259,8 @@ export class TitleScene extends Scene {
     driftBtn.addEventListener('click', () => this.openMode('drift'));
     const champBtn = root.querySelector('[data-action="championship"]');
     champBtn.addEventListener('click', () => this.openMode('championship'));
+    const leaderboardBtn = root.querySelector('[data-action="leaderboards"]');
+    leaderboardBtn.addEventListener('click', () => this.openLeaderboards());
     const muteBtn = root.querySelector('[data-action="mute"]');
     muteBtn.addEventListener('click', () => {
       setMuted(!isMuted());
@@ -310,6 +314,11 @@ export class TitleScene extends Scene {
       if (event.code === 'KeyH') {
         event.preventDefault();
         if (!event.repeat) this.openMode('championship');
+        return;
+      }
+      if (event.code === 'KeyL') {
+        event.preventDefault();
+        if (!event.repeat) this.openLeaderboards();
         return;
       }
       if (event.code === 'Enter' || event.code === 'Space') {
@@ -371,6 +380,16 @@ export class TitleScene extends Scene {
     haptic('tick');
     stopMusic();
     this.game.start(ModeRulesScene, { mode });
+  }
+
+  openLeaderboards() {
+    if (this.started) return;
+    this.started = true;
+    unlockAudio();
+    sfxClick();
+    haptic('tick');
+    stopMusic();
+    this.game.start(LeaderboardScene);
   }
 
   update(dt) {

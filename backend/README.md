@@ -49,6 +49,10 @@ database and has no npm dependencies or build step.
   Drift records plus Championship trophies, merged best-wise by
   `POST /api/records` on every sync. Local preview editions stay on the device
   and remain marked as Preview Editions.
+- **Global leaderboards** — `GET /api/leaderboards` ranks verified Time Trial,
+  Drift Challenge and Race results per player and track, supports 50-entry
+  pagination, and optionally returns the authenticated player's rank. A
+  composite RaceResults index keeps the rankings responsive as results grow.
 
 ## Files
 
@@ -56,6 +60,7 @@ database and has no npm dependencies or build step.
 - `migrations/0001_init.sql` — schema, indexes, trigger and six seeded designs.
 - `migrations/0002_trades.sql` — trade offer, interest and swap tables.
 - `migrations/0003_cloud_save.sql` — player cloud records and trophies table.
+- `migrations/0004_leaderboards.sql` — leaderboard query index on verified race results.
 - `wrangler.toml` — Worker + D1 binding configuration.
 
 ## Deploying (one-time)
@@ -106,6 +111,7 @@ bodies. Responses are JSON with no-store caching and CORS headers.
 | `POST /api/trades/preview` | Previews a trade `code`, records interest and reports whether this player can accept it. |
 | `POST /api/trades/accept` | Atomically swaps the offered instance for the caller's `giveInstanceId`; idempotent via `idempotencyKey`. |
 | `POST /api/records` | Merges Time Trial / Drift records and Championship trophies into the player's cloud save and returns the merged copy. |
+| `GET /api/leaderboards?trackId=<id>&mode=<mode>&page=<n>&pageSize=50` | Public verified per-player bests for a track and mode, page totals, and the authenticated player's rank/entry when a bearer token is supplied. |
 
 Verification rules live in `verifyResult()` in `src/index.js` and the reward
 vault lists in `REWARD_VAULTS` mirror `rewards.json`; keep both in sync with

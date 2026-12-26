@@ -30,13 +30,9 @@ const ZH = {
   // Title
   'COLLECT · SHIFT · RACE': '收集 · 变形 · 竞速',
   'Collect the card. Shift the ride. Own the night.': '收集卡牌，切换座驾，主宰夜晚。',
-  'Tap Start to race · Collection to browse · Garage for your cars · Settings to customise': '点按开始比赛 · 收藏浏览卡牌 · 车库查看赛车 · 设置调整选项',
-  'Press Enter or Space to start · C Collection · G Garage · S Settings': '按回车或空格开始 · C 收藏 · G 车库 · S 设置',
 
   // Card select
-  'SIX LAUNCH CARDS · FIVE TRACKS · 6 CARS': '六张首发卡牌 · 五条赛道 · 6 辆赛车',
   'Choose your card': '选择你的卡牌',
-  'Six cards. Five circuits. Pick your ride and track.': '六张卡牌，五条赛道。选择座驾与赛道。',
   'TRACK': '赛道',
   'Race track': '比赛赛道',
   'T cycles': 'T 切换',
@@ -278,8 +274,6 @@ const ZH = {
   'TIME TRIAL': '计时赛',
   'DRIFT CHALLENGE': '漂移挑战',
   'CHAMPIONSHIP': '锦标赛',
-  'Tap Start to race · Pick a mode below · Collection · Garage · Settings': '点按开始比赛 · 在下方选择模式 · 收藏 · 车库 · 设置',
-  'Enter Start · T Time Trial · D Drift · H Championship · C Collection · G Garage · S Settings': '回车开始 · T 计时赛 · D 漂移 · H 锦标赛 · C 收藏 · G 车库 · S 设置',
   'MODE RULES': '模式规则',
   'Back to home': '返回主页',
   'Rules': '规则',
@@ -466,6 +460,27 @@ const ZH = {
   'That recovery code is not valid. Check it and try again.': '恢复码无效，请检查后重试。',
   'Profile restored. Official cards, claims, trophies and records are now synced to this device. Local preview editions stay marked on this device.': '档案已恢复。官方卡牌、领取记录、奖杯和成绩现已同步到此设备。本地预览版仍会保留并标记在本设备。',
   'Recovery code saved, but sync could not finish yet. It will complete when you reconnect.': '恢复码已保存，但同步尚未完成。重新联网后会继续同步。',
+
+  // Global leaderboards
+  'Leaderboards': '排行榜',
+  'GLOBAL LEADERBOARDS': '全球排行榜',
+  'Choose a track': '选择赛道',
+  'Race': '竞速',
+  'RANK': '排名',
+  'RACER': '车手',
+  'Racer': '车手',
+  'BEST LAP': '最佳圈速',
+  'BEST TIME': '最佳用时',
+  'Previous': '上一页',
+  'Next': '下一页',
+  'Previous page': '上一页',
+  'Next page': '下一页',
+  'Refresh leaderboard': '刷新排行榜',
+  'Loading leaderboard…': '正在加载排行榜…',
+  'No leaderboard results yet.': '暂无排行榜成绩。',
+  'No saved leaderboard results for this selection.': '此赛道暂无已保存的排行榜成绩。',
+  'Your rank: #{rank}': '你的排名：第 {rank} 名',
+  'Page {page} of {total}': '第 {page} / {total} 页',
 
   // Gamepad / controller support
   'Controller connected': '手柄已连接',

@@ -173,14 +173,14 @@ export class CardSelectScene extends Scene {
         ? tr('DRIFT CHALLENGE')
         : this.mode === 'championship'
           ? tr('CHAMPIONSHIP')
-          : tr('SIX LAUNCH CARDS · FIVE TRACKS · 6 CARS');
+          : '';
     const headingText = this.mode === 'time-trial'
       ? tr('Time Trial: pick your card, then choose a circuit to set a personal best.')
       : this.mode === 'drift'
         ? tr('Drift Challenge: pick your card, then choose a circuit to chase the targets.')
         : this.mode === 'championship'
           ? tr('Championship: pick the card you will race across all three rounds.')
-          : tr('Six cards. Five tracks. Pick your ride and track.');
+          : '';
     const primaryLabel = this.mode === 'time-trial'
       ? tr('Start Time Trial')
       : this.mode === 'drift'
@@ -225,9 +225,9 @@ export class CardSelectScene extends Scene {
         </div>
       </header>
       <div class="cs-heading">
-        <div class="cs-eyebrow">${modeEyebrow}</div>
+        ${modeEyebrow ? `<div class="cs-eyebrow">${modeEyebrow}</div>` : ''}
         <h1>${tr('Choose your card')}</h1>
-        <p>${headingText}</p>
+        ${headingText ? `<p>${headingText}</p>` : ''}
       </div>
       ${trackSelector}
       <div class="cs-card-row"></div>

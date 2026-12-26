@@ -26,6 +26,10 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # Set PAGES_ENABLEMENT_TOKEN to auto-enable Pages; otherwise enable it once in repository Settings → Pages.
+          token: ${{ secrets.PAGES_ENABLEMENT_TOKEN || github.token }}
+          enablement: ${{ secrets.PAGES_ENABLEMENT_TOKEN != '' }}
 
       - name: Upload the game files
         uses: actions/upload-pages-artifact@v3

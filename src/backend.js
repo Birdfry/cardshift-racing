@@ -26,7 +26,8 @@ function ensureBackendState() {
       displayName: null,
       designs: {},
       lastSyncAt: null,
-      pendingCompletions: []
+      pendingCompletions: [],
+      leaderboards: {}
     };
   }
   const backend = save.backend;
@@ -36,6 +37,7 @@ function ensureBackendState() {
   if (!backend.designs || typeof backend.designs !== 'object' || Array.isArray(backend.designs)) backend.designs = {};
   if (!Number.isFinite(Number(backend.lastSyncAt))) backend.lastSyncAt = null;
   if (!Array.isArray(backend.pendingCompletions)) backend.pendingCompletions = [];
+  if (!backend.leaderboards || typeof backend.leaderboards !== 'object' || Array.isArray(backend.leaderboards)) backend.leaderboards = {};
   return backend;
 }
 
@@ -671,6 +673,108 @@ export async function restoreFromRecoveryCode(input) {
     changed,
     synced: !!(result && result.online)
   };
+}
+
+const LEADERBOARD_TRACK_IDS = new Set([
+  'neon-city', 'sakura-valley', 'clockwork-factory', 'candy-wonderland', 'cosmic-highway'
+]);
+const LEADERBOARD_MODES = new Set(['time-trial', 'drift', 'race']);
+const LEADERBOARD_CACHE_LIMIT = 30;
+
+function normalizeLeaderboardEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rank = Math.floor(Number(raw.rank));
+  if (!Number.isFinite(rank) || rank < 1 || typeof raw.playerId !== 'string') return null;
+  const nullableNumber = (value) => {
+    if (value == null || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+  return {
+    rank,
+    playerId: raw.playerId.slice(0, 128),
+    racerName: typeof raw.racerName === 'string' ? raw.racerName.slice(0, 32) : 'Racer',
+    cardId: typeof raw.cardId === 'string' ? raw.cardId.slice(0, 64) : '',
+    bestLap: nullableNumber(raw.bestLap),
+    totalTime: nullableNumber(raw.totalTime),
+    driftScore: nullableNumber(raw.driftScore),
+    verifiedAt: nullableNumber(raw.verifiedAt)
+  };
+}
+
+function normalizeLeaderboardResponse(raw, query) {
+  const entries = (Array.isArray(raw?.entries) ? raw.entries : [])
+    .map(normalizeLeaderboardEntry)
+    .filter(Boolean)
+    .slice(0, query.pageSize);
+  const total = Math.max(0, Math.floor(Number(raw?.total) || 0));
+  const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
+  const page = Math.max(1, Math.min(pageCount, Math.floor(Number(raw?.page) || query.page)));
+  const myEntry = normalizeLeaderboardEntry(raw?.myEntry);
+  const myRankValue = Math.floor(Number(raw?.myRank));
+  return {
+    entries,
+    total,
+    page,
+    pageSize: query.pageSize,
+    pageCount,
+    myRank: Number.isFinite(myRankValue) && myRankValue > 0 ? myRankValue : (myEntry?.rank ?? null),
+    myEntry
+  };
+}
+
+/// Fetches one page of global verified results and keeps a bounded local copy
+/// so the same selection can still be browsed offline.
+export async function fetchLeaderboards({ trackId, mode, page = 1, pageSize = 50 } = {}) {
+  const requestedPage = Math.max(1, Math.floor(Number(page) || 1));
+  const safePageSize = Math.max(1, Math.min(50, Math.floor(Number(pageSize) || 50)));
+  const query = { trackId, mode, page: requestedPage, pageSize: safePageSize };
+  const empty = {
+    entries: [], total: 0, page: requestedPage, pageSize: safePageSize,
+    pageCount: 1, myRank: null, myEntry: null
+  };
+  if (!LEADERBOARD_TRACK_IDS.has(trackId) || !LEADERBOARD_MODES.has(mode)) {
+    return { ...empty, ok: false, offline: false };
+  }
+
+  const backend = ensureBackendState();
+  const key = `${trackId}:${mode}:${requestedPage}:${safePageSize}`;
+  const saved = backend.leaderboards[key];
+  const cached = saved ? normalizeLeaderboardResponse(saved, query) : null;
+
+  try {
+    await ensurePlayer();
+    const params = new URLSearchParams({
+      trackId,
+      mode,
+      page: String(requestedPage),
+      pageSize: String(safePageSize)
+    });
+    const response = await apiRequest(`/leaderboards?${params.toString()}`);
+    if (!response || !Array.isArray(response.entries) || !Number.isFinite(Number(response.total))) {
+      throw new Error('Invalid leaderboard response');
+    }
+    const result = normalizeLeaderboardResponse(response, query);
+    backend.leaderboards[key] = { ...result, cachedAt: Date.now() };
+    const newest = Object.entries(backend.leaderboards)
+      .sort((a, b) => Number(b[1]?.cachedAt || 0) - Number(a[1]?.cachedAt || 0))
+      .slice(0, LEADERBOARD_CACHE_LIMIT);
+    backend.leaderboards = Object.fromEntries(newest);
+    persistSave();
+    return { ...result, ok: true, offline: false };
+  } catch {
+    const offlineResult = cached || empty;
+    const myEntry = backend.playerId && offlineResult.myEntry?.playerId === backend.playerId
+      ? offlineResult.myEntry
+      : null;
+    return {
+      ...offlineResult,
+      myRank: myEntry?.rank ?? null,
+      myEntry,
+      ok: false,
+      offline: true
+    };
+  }
 }
 
 /// Starts the backend sync loop when the game boots and retries when the

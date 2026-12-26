@@ -159,12 +159,11 @@ export class RaceScene extends Scene {
     this.buildHUD();
     this.bindKeys();
 
-    // Standard races request a server challenge card once the selected card
-    // and track are fixed. If the backend is unreachable the race proceeds
-    // offline and any reward is marked as a local preview edition.
-    if (this.mode === 'race') {
+    // Ranked modes request a server challenge before the run; offline play
+    // stays available and results simply remain local until the backend exists.
+    if (['race', 'time-trial', 'drift'].includes(this.mode)) {
       this.serverChallengePromise = startRaceChallenge({
-        mode: 'race',
+        mode: this.mode,
         trackId: this.trackId,
         cardId: this.cardId
       }).then((challenge) => {
@@ -1738,21 +1737,26 @@ export class RaceScene extends Scene {
   }
 
   submitServerResult(position, bestLap) {
-    if (this.mode !== 'race') return Promise.resolve(null);
+    if (!['race', 'time-trial', 'drift'].includes(this.mode)) return Promise.resolve(null);
     if (this.serverResultPromise) return this.serverResultPromise;
     this.serverResultPromise = (async () => {
       const challenge = this.serverChallenge
         ?? (this.serverChallengePromise ? await this.serverChallengePromise : null);
       if (!challenge) return null;
-      const verified = await submitRaceResult(challenge, {
-        mode: 'race',
+      const result = {
+        mode: this.mode,
         trackId: this.trackId,
         cardId: this.cardId,
-        position,
-        totalTime: this.playerFinishTime,
-        bestLap: Number.isFinite(bestLap) ? bestLap : this.playerFinishTime,
-        laps: this.totalLaps
-      });
+        position: this.mode === 'race' ? position : 1,
+        totalTime: this.playerFinishTime
+      };
+      if (this.mode === 'drift') {
+        result.driftScore = Math.floor(this.driftState?.score ?? 0);
+      } else {
+        result.bestLap = Number.isFinite(bestLap) ? bestLap : this.playerFinishTime;
+        result.laps = this.totalLaps;
+      }
+      const verified = await submitRaceResult(challenge, result);
       this.serverResult = verified;
       return verified;
     })();
@@ -1798,6 +1802,7 @@ export class RaceScene extends Scene {
         <button class="cs-ghost-btn" type="button" data-action="home">${t('Home')}</button>
       </div>
     `;
+    this.submitServerResult(1, bestLap).catch(() => {});
     card.querySelector('[data-action="retry"]').addEventListener('click', () => this.restart());
     card.querySelector('[data-action="change"]').addEventListener('click', () => this.changeCard());
     card.querySelector('[data-action="home"]').addEventListener('click', () => this.goHome());
@@ -1855,6 +1860,7 @@ export class RaceScene extends Scene {
         <button class="cs-ghost-btn" type="button" data-action="home">${t('Home')}</button>
       </div>
     `;
+    this.submitServerResult(1, null).catch(() => {});
     card.querySelector('[data-action="retry"]').addEventListener('click', () => this.restart());
     card.querySelector('[data-action="change"]').addEventListener('click', () => this.changeCard());
     card.querySelector('[data-action="home"]').addEventListener('click', () => this.goHome());

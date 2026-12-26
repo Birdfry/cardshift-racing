@@ -27,6 +27,8 @@
 //  10. POST /api/records             merges time-trial/drift records and
 //                                    championship trophies into the player's
 //                                    cloud save for recovery-code restore
+//  11. GET  /api/leaderboards        ranks verified track/mode results per player
+//                                    and optionally returns the caller's rank
 //
 // All responses are JSON with CORS headers so the static game can live on a
 // different origin (for example the FreeMilk preview domain).
@@ -393,6 +395,10 @@ async function handleRequest(request, env) {
 
   if (path === '/api/records' && request.method === 'POST') {
     return handleRecords(request, env);
+  }
+
+  if (path === '/api/leaderboards' && request.method === 'GET') {
+    return handleLeaderboards(request, env);
   }
 
   if (path === '/api/sync' && request.method === 'GET') {
@@ -1198,6 +1204,98 @@ async function handleRecords(request, env) {
     ON CONFLICT(player_id) DO UPDATE SET records_json = excluded.records_json, updated_at = excluded.updated_at
   `, player.id, JSON.stringify(merged), now);
   return jsonResponse({ records: merged, updatedAt: now }, 200, env, request);
+}
+
+async function handleLeaderboards(request, env) {
+  const url = new URL(request.url);
+  const trackId = sanitizeText(url.searchParams.get('trackId'), 48);
+  const mode = sanitizeText(url.searchParams.get('mode'), 24);
+  if (!TRACK_IDS.has(trackId)) return errorResponse('INVALID_TRACK', 'Unknown track.', 400, env, request);
+  if (!['time-trial', 'drift', 'race'].includes(mode)) {
+    return errorResponse('INVALID_MODE', 'Unknown leaderboard mode.', 400, env, request);
+  }
+
+  const requestedPageValue = Number(url.searchParams.get('page'));
+  const requestedPage = Number.isFinite(requestedPageValue) && requestedPageValue > 0
+    ? Math.min(1000000, Math.floor(requestedPageValue))
+    : 1;
+  const requestedPageSize = Number(url.searchParams.get('pageSize'));
+  const pageSize = Number.isFinite(requestedPageSize) && requestedPageSize > 0
+    ? Math.min(50, Math.floor(requestedPageSize))
+    : 50;
+  const player = bearerToken(request) ? await authenticate(request, env) : null;
+  const playerOrder = mode === 'drift'
+    ? 'rr.drift_score DESC, rr.total_time ASC'
+    : mode === 'time-trial'
+      ? 'rr.best_lap ASC, rr.total_time ASC'
+      : 'rr.total_time ASC, rr.best_lap ASC';
+  const boardOrder = mode === 'drift'
+    ? 'drift_score DESC, total_time ASC'
+    : mode === 'time-trial'
+      ? 'best_lap ASC, total_time ASC'
+      : 'total_time ASC, best_lap ASC';
+  const rankedQuery = `WITH player_rows AS (
+    SELECT rr.id, rr.player_id, p.display_name, rr.card_id, rr.best_lap,
+           rr.total_time, rr.drift_score, rr.verified_at,
+           ROW_NUMBER() OVER (
+             PARTITION BY rr.player_id
+             ORDER BY ${playerOrder}, rr.verified_at ASC, rr.id ASC
+           ) AS player_result_rank
+    FROM RaceResults rr
+    JOIN Players p ON p.id = rr.player_id
+    WHERE rr.track_id = ? AND rr.mode = ? AND rr.status = 'verified'
+  ), player_bests AS (
+    SELECT id, player_id, display_name, card_id, best_lap, total_time, drift_score, verified_at
+    FROM player_rows
+    WHERE player_result_rank = 1
+  ), ranked AS (
+    SELECT player_bests.*,
+           ROW_NUMBER() OVER (
+             ORDER BY ${boardOrder}, verified_at ASC, player_id ASC
+           ) AS rank
+    FROM player_bests
+  )`;
+  const queryParams = [trackId, mode];
+  const totalRow = await dbFirst(env, `${rankedQuery} SELECT COUNT(*) AS total FROM player_bests`, ...queryParams);
+  const total = Math.max(0, Math.floor(Number(totalRow?.total) || 0));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const offset = (page - 1) * pageSize;
+  const columns = 'rank, player_id, display_name, card_id, best_lap, total_time, drift_score, verified_at';
+  const entryRows = total
+    ? await dbAll(env, `${rankedQuery} SELECT ${columns} FROM ranked WHERE rank > ? AND rank <= ? ORDER BY rank ASC`,
+      ...queryParams, offset, offset + pageSize)
+    : [];
+
+  const serializeEntry = (row) => {
+    if (!row) return null;
+    return {
+      rank: Number(row.rank),
+      playerId: row.player_id,
+      racerName: publicDisplayName(row.player_id, row.display_name),
+      cardId: row.card_id,
+      bestLap: row.best_lap == null ? null : Number(row.best_lap),
+      totalTime: row.total_time == null ? null : Number(row.total_time),
+      driftScore: row.drift_score == null ? null : Number(row.drift_score),
+      verifiedAt: row.verified_at == null ? null : Number(row.verified_at)
+    };
+  };
+  const entries = entryRows.map(serializeEntry);
+  const myEntryRow = player
+    ? await dbFirst(env, `${rankedQuery} SELECT ${columns} FROM ranked WHERE player_id = ? LIMIT 1`,
+      ...queryParams, player.id)
+    : null;
+  const myEntry = serializeEntry(myEntryRow);
+
+  return jsonResponse({
+    entries,
+    total,
+    page,
+    pageSize,
+    pageCount,
+    myRank: myEntry ? myEntry.rank : null,
+    myEntry
+  }, 200, env, request);
 }
 
 async function handleSync(request, env) {
